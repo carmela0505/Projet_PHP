@@ -11,54 +11,68 @@ abstract class Model
     abstract public function delete(int $id);
     abstract public function insert(string $nom);
 
-    private function loadEnv(): void
-    {
-        $envFile = ROOT . '.env';
+   private function loadEnv(): void
+{
+    $envFile = ROOT . '.env';
 
-        if (file_exists($envFile)) {
-            $lines = file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    if (file_exists($envFile)) {
+        $lines = file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
 
-            foreach ($lines as $line) {
-                if (str_starts_with(trim($line), '#') || !str_contains($line, '=')) {
-                    continue;
-                }
+        foreach ($lines as $line) {
+            if (str_starts_with(trim($line), '#') || !str_contains($line, '=')) {
+                continue;
+            }
 
-                [$key, $value] = explode('=', $line, 2);
-                putenv(trim($key) . '=' . trim($value));
+            [$key, $value] = explode('=', $line, 2);
+
+            $key = trim($key);
+
+            if (getenv($key) === false) {
+                putenv($key . '=' . trim($value));
             }
         }
     }
+}
 
-    public function getConnection()
-    {
-        $this->loadEnv();
+   public function getConnection()
+{
+    $this->loadEnv();
 
-        $host = getenv('DB_HOST') ?: 'mysql-b5b5c36-symfonyproject-db2026.i.aivencloud.com';
-        $port = getenv('DB_PORT') ?: '22403';
-        $dbName = getenv('DB_NAME') ?: 'defaultdb';
-        $user = getenv('DB_USER') ?: 'avnadmin';
-        $password = getenv('DB_PASSWORD');
+    $host = getenv('DB_HOST') ?: '127.0.0.1';
+    $port = getenv('DB_PORT') ?: '3306';
+    $dbName = getenv('DB_NAME') ?: 'niwa6713_u625238609_sdbm';
+    $user = getenv('DB_USER') ?: 'root';
+    $password = getenv('DB_PASSWORD');
 
-        if (!$password) {
-            die('Erreur : DB_PASSWORD manquant dans .env ou Render Environment Variables');
-        }
-
-        try {
-            $this->_connexion = new PDO(
-                "mysql:host=$host;port=$port;dbname=$dbName;charset=utf8mb4",
-                $user,
-                $password,
-                [
-                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                ]
-            );
-
-            $this->_connexion->exec("set names utf8mb4");
-
-        } catch (PDOException $exception) {
-            die("Erreur de connexion : " . $exception->getMessage());
-        }
+    if ($password === false) {
+        $password = '';
     }
+
+    $options = [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+    ];
+
+    // Connexion sécurisée à TiDB Cloud
+    if (str_ends_with($host, '.tidbcloud.com')) {
+        $options[PDO::MYSQL_ATTR_SSL_CA] =
+            '/etc/secrets/isrgrootx1.pem';
+
+        $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
+    }
+
+    try {
+        $this->_connexion = new PDO(
+            "mysql:host=$host;port=$port;dbname=$dbName;charset=utf8mb4",
+            $user,
+            $password,
+            $options
+        );
+
+    } catch (PDOException $exception) {
+        error_log($exception->getMessage());
+        die("Erreur de connexion à la base de données.");
+    }
+}
 
     public function getOne()
     {
