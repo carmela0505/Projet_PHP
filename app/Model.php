@@ -53,12 +53,17 @@ abstract class Model
     ];
 
     // Connexion sécurisée à TiDB Cloud
-    if (str_ends_with($host, '.tidbcloud.com')) {
-        $options[PDO::MYSQL_ATTR_SSL_CA] =
-            '/etc/secrets/isrgrootx1.pem';
+if (str_ends_with($host, '.tidbcloud.com')) {
+    $sslCa = getenv('DB_SSL_CA') ?: '/etc/secrets/isrgrootx1.pem';
 
+    if (PHP_VERSION_ID >= 80500) {
+        $options[\Pdo\Mysql::ATTR_SSL_CA] = $sslCa;
+        $options[\Pdo\Mysql::ATTR_SSL_VERIFY_SERVER_CERT] = true;
+    } else {
+        $options[PDO::MYSQL_ATTR_SSL_CA] = $sslCa;
         $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
     }
+}
 
     try {
         $this->_connexion = new PDO(
