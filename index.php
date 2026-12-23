@@ -11,9 +11,8 @@
 
 // On génère une constante contenant le chemin vers la racine publique du projet
 define('ROOT', str_replace('index.php','',$_SERVER['SCRIPT_FILENAME']));
-// Mettre '' si le site est à la racine du serveur
-define('PATH', '');
-
+// Détection automatique du chemin public de l'application
+define('PATH', getUrlWithoutFilename());
 
 // On appelle le modèle et le contrôleur principaux
 require_once(ROOT.'app/Model.php');
